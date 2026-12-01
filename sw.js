@@ -1,5 +1,16 @@
-const CACHE_NAME = "shinemart-pos-app-v1";
-const APP_SHELL_FILES = ["./", "./index.html", "./config.js", "./manifest.webmanifest"];
+const CACHE_NAME = "shinemart-pos-app-v2";
+const APP_SHELL_FILES = [
+  "./",
+  "./index.html",
+  "./config.js",
+  "./manifest.webmanifest",
+  "./favicon.ico",
+  "./favicon.png",
+  "./apple-touch-icon.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
