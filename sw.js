@@ -1,4 +1,4 @@
-const CACHE_NAME = "shinemart-pos-app-v2";
+const CACHE_NAME = "shinemart-pos-app-v3";
 const APP_SHELL_FILES = [
   "./",
   "./index.html",
@@ -133,5 +133,82 @@ self.addEventListener("fetch", (event) => {
         throw new Error("Offline and not cached");
       }
     })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data = {};
+      if (event.data) {
+        try {
+          data = event.data.json();
+        } catch {
+          try {
+            data = { body: event.data.text() };
+          } catch {
+            data = {};
+          }
+        }
+      }
+
+      const title = String(data.title || "Penjualan Baru - ShineMart POS");
+      const body = String(data.body || "Ada transaksi penjualan baru di kasir.");
+      const tag = String(data.tag || "shinemart-sale");
+      const url = String(data.url || "./#/reports");
+
+      await self.registration.showNotification(title, {
+        body,
+        icon: "./icon-192.png",
+        badge: "./favicon.png",
+        tag,
+        renotify: true,
+        vibrate: [180, 80, 180],
+        data: {
+          url,
+          saleId: data.saleId || null,
+          branchCode: data.branchCode || "",
+          invoiceNo: data.invoiceNo || ""
+        }
+      });
+    })()
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const notifData = event.notification.data || {};
+  const targetUrl = new URL(notifData.url || "./#/reports", self.registration.scope).href;
+
+  event.waitUntil(
+    (async () => {
+      const clientList = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true
+      });
+      const scopeOrigin = new URL(self.registration.scope).origin;
+
+      for (const client of clientList) {
+        try {
+          if (new URL(client.url).origin === scopeOrigin && "focus" in client) {
+            await client.focus();
+            client.postMessage({
+              type: "OPEN_SALE_NOTIFICATION",
+              url: notifData.url || "./#/reports",
+              saleId: notifData.saleId || null,
+              branchCode: notifData.branchCode || "",
+              invoiceNo: notifData.invoiceNo || ""
+            });
+            return;
+          }
+        } catch {
+          // Ignore invalid client URL and continue searching
+        }
+      }
+
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(targetUrl);
+      }
+    })()
   );
 });
